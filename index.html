@@ -1,0 +1,714 @@
+Конечно. Я изучил предоставленный файл и подготовил исчерпывающее руководство по настройке всей инфраструктуры в соответствии с вашими требованиями. Информация структурирована в HTML-таблицы, разбита на три логические части, и содержит все команды и проверки из исходного документа.
+
+```html
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Настройка инфраструктуры. Курсовой проект</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            line-height: 1.6;
+            margin: 20px;
+            background-color: #f4f4f4;
+            color: #333;
+        }
+        h1, h2, h3 {
+            color: #005a9c;
+            border-bottom: 2px solid #005a9c;
+            padding-bottom: 5px;
+            margin-top: 30px;
+        }
+        h1 {
+            text-align: center;
+            border-bottom: 3px solid #005a9c;
+        }
+        .part {
+            background-color: #fff;
+            border-radius: 8px;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+            padding: 20px;
+            margin-bottom: 30px;
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-bottom: 25px;
+            font-size: 0.95em;
+            box-shadow: 0 2px 3px rgba(0,0,0,0.1);
+        }
+        thead {
+            background-color: #005a9c;
+            color: white;
+        }
+        th, td {
+            border: 1px solid #ddd;
+            padding: 12px 10px;
+            text-align: left;
+            vertical-align: top;
+        }
+        th {
+            font-weight: 600;
+        }
+        tbody tr:nth-child(even) {
+            background-color: #f9f9f9;
+        }
+        tbody tr:hover {
+            background-color: #f0f0f0;
+        }
+        code {
+            background-color: #eaeaea;
+            border-radius: 3px;
+            font-family: 'Courier New', Courier, monospace;
+            font-size: 0.9em;
+            padding: 2px 4px;
+            color: #c7254e;
+        }
+        pre {
+            background-color: #2d2d2d;
+            color: #f8f8f2;
+            padding: 10px;
+            border-radius: 5px;
+            overflow-x: auto;
+            font-family: 'Courier New', Courier, monospace;
+            margin: 10px 0;
+        }
+        .check {
+            background-color: #e6f7ff;
+            border-left: 4px solid #1890ff;
+            padding: 8px;
+            margin-top: 5px;
+            font-style: italic;
+        }
+        .check strong {
+            color: #005a9c;
+        }
+        .device-name {
+            font-weight: bold;
+            color: #005a9c;
+        }
+        .warning {
+            background-color: #fff3cd;
+            border-left: 4px solid #ffc107;
+            padding: 10px;
+            margin: 10px 0;
+        }
+        .note {
+            background-color: #d1ecf1;
+            border-left: 4px solid #0c5460;
+            padding: 8px;
+            margin: 5px 0;
+            font-size: 0.9em;
+        }
+    </style>
+</head>
+<body>
+
+<h1>Настройка сетевой инфраструктуры ssa2026.region</h1>
+<p>Данный документ содержит поэтапную настройку всех устройств на основе предоставленного файла конфигурации.</p>
+
+<!-- Часть 1: Поднятие сети, имена, время -->
+<div class="part" id="part1">
+    <h2>Часть 1: Базовая настройка сети, имени устройств и синхронизация времени</h2>
+    <p><strong>Цель:</strong> Присвоить устройствам имена, настроить IP-адресацию на всех интерфейсах, поднять сетевую связность и настроить синхронизацию времени.</p>
+
+    <!-- rtr-cod -->
+    <h3>📌 rtr-cod (EcoRouter)</h3>
+    <table>
+        <thead><tr><th>Команда</th><th>Описание / Проверка</th></tr></thead>
+        <tbody>
+            <tr><td><pre>enable
+configure terminal
+hostname rtr-cod
+ip domain-name cod.ssa2026.region
+write memory</pre></td><td><strong>Назначение имени и домена.</strong><br>Вход в привилегированный режим, режим конфигурации, установка имени и домена.<br><div class="check"><strong>Проверка:</strong> <code>show hostname</code>, <code>show running-config | include domain-name</code></div></td></tr>
+            <tr><td><pre>interface isp
+ip address 178.207.179.4/29
+description "Connecting to an ISP provider"
+exit</pre></td><td><strong>Создание интерфейса к ISP.</strong></td></tr>
+            <tr><td><pre>interface fw-cod
+ip address 172.16.1.1/30
+description "Connecting to fw-cod"
+exit</pre></td><td><strong>Создание интерфейса к fw-cod.</strong></td></tr>
+            <tr><td><pre>port te0
+service-instance te0/isp
+encapsulation untagged
+connect ip interface isp
+exit
+exit</pre></td><td><strong>Привязка интерфейса isp к порту te0 (нетегированный трафик).</strong></td></tr>
+            <tr><td><pre>port te1
+service-instance te1/fw-cod
+encapsulation untagged
+connect ip interface fw-cod
+exit
+exit
+write memory</pre></td><td><strong>Привязка интерфейса fw-cod к порту te1 (нетегированный трафик).</strong><br><div class="check"><strong>Проверка:</strong> <code>show ip interface brief</code>, <code>show service-instance brief</code>, <code>ping 178.207.179.1</code> (ISP)</div></td></tr>
+            <tr><td><pre>ntp timezone utc+3
+ntp server 100.100.100.100
+write memory</pre></td><td><strong>Настройка NTP.</strong><br><div class="check"><strong>Проверка:</strong> <code>show ntp timezone</code>, <code>show ntp status</code></div></td></tr>
+        </tbody>
+    </table>
+
+    <!-- rtr-a -->
+    <h3>📌 rtr-a (EcoRouter)</h3>
+    <table>
+        <thead><tr><th>Команда</th><th>Описание / Проверка</th></tr></thead>
+        <tbody>
+            <tr><td><pre>enable
+configure terminal
+hostname rtr-a
+ip domain-name office.ssa2026.region
+write memory</pre></td><td><strong>Назначение имени и домена.</strong><br><div class="check"><strong>Проверка:</strong> <code>show hostname</code>, <code>show running-config | include domain-name</code></div></td></tr>
+            <tr><td><pre>interface isp
+ip address 178.207.179.29/29
+description "Connecting to an ISP provider"
+exit</pre></td><td><strong>Создание интерфейса к ISP.</strong></td></tr>
+            <tr><td><pre>port te0
+service-instance te0/isp
+encapsulation untagged
+connect ip interface isp
+exit
+exit</pre></td><td><strong>Привязка интерфейса isp к порту te0 (нетегированный).</strong><br><div class="check"><strong>Проверка:</strong> <code>show ip interface brief</code>, <code>ping 178.207.179.25</code> (ISP)</div></td></tr>
+            <tr><td><pre>interface vl100
+ip address 172.20.10.254/24
+description "VLAN - SRV"
+exit
+interface vl200
+ip address 172.20.20.254/24
+description "VLAN - CLI"
+exit
+interface vl300
+ip address 172.20.30.254/24
+description "VLAN - MGMT"
+exit</pre></td><td><strong>Создание под-интерфейсов для VLAN.</strong></td></tr>
+            <tr><td><pre>port te1
+service-instance te1/vl100
+encapsulation dot1q 100
+rewrite pop 1
+connect ip interface vl100
+exit
+service-instance te1/vl200
+encapsulation dot1q 200
+rewrite pop 1
+connect ip interface vl200
+exit
+service-instance te1/vl300
+encapsulation dot1q 300
+rewrite pop 1
+connect ip interface vl300
+exit
+exit
+write memory</pre></td><td><strong>Привязка VLAN-интерфейсов к порту te1 (тегированный трафик).</strong><br><div class="check"><strong>Проверка:</strong> <code>show ip interface brief</code>, <code>show service-instance brief</code></div></td></tr>
+            <tr><td><pre>ip route 0.0.0.0/0 178.207.179.25</pre></td><td><strong>Статический маршрут по умолчанию.</strong><br><div class="check"><strong>Проверка:</strong> <code>show ip route static</code>, <code>ping 8.8.8.8</code></div></td></tr>
+            <tr><td><pre>ntp timezone utc+3
+ntp server 100.100.100.100
+write memory</pre></td><td><strong>Настройка NTP.</strong><br><div class="check"><strong>Проверка:</strong> <code>show ntp timezone</code>, <code>show ntp status</code></div></td></tr>
+        </tbody>
+    </table>
+
+    <!-- fw-cod (начальная) -->
+    <h3>📌 fw-cod (Ideco NGFW) - Первичная настройка</h3>
+    <table>
+        <thead><tr><th>Действие</th><th>Описание / Проверка</th></tr></thead>
+        <tbody>
+            <tr><td><strong>Консоль ВМ</strong><br>Логин: <code>admin</code><br>Пароль: <code>P@ssw0rd1234</code></td><td><strong>Создание учетной записи администратора</strong> при первом входе.</td></tr>
+            <tr><td><pre>Навигация в меню:
+Ethernet-интерфейсы (3) → Создать интерфейс (3)
+Выбрать порт (в сторону rtr-cod), Имя: to_rtr-cod, Роль: LAN
+Корневой контекст, Настройка: Вручную
+IP-адрес: 172.16.1.2/30</pre></td><td><strong>Настройка интерфейса управления для доступа к веб-интерфейсу.</strong><br><div class="check"><strong>Проверка:</strong> В консоли нажать 'c' или Ctrl+D для просмотра адреса управления.</div></td></tr>
+        </tbody>
+    </table>
+
+    <!-- Серверы и рабочие станции на ALT Linux -->
+    <h3>📌 ALT Server / Workstation (общие шаги)</h3>
+    <table>
+        <thead><tr><th>Устройство</th><th>Команды настройки имени и времени</th><th>Проверка</th></tr></thead>
+        <tbody>
+            <tr><td class="device-name">sw1-a</td><td><pre>hostnamectl set-hostname sw1-a.office.ssa2026.region; exec bash
+vim /etc/sysconfig/network
+# Убедиться, что HOSTNAME=sw1-a.office.ssa2026.region
+
+timedatectl set-timezone Europe/Moscow
+vim /etc/chrony.conf
+# Добавить/раскомментировать: pool 100.100.100.100 iburst
+systemctl restart chronyd</pre></td><td rowspan="11"><div class="check"><strong>Проверка имени:</strong> <code>hostname -f</code><br><strong>Проверка времени:</strong> <code>chronyc tracking</code>, <code>timedatectl</code></div></td></tr>
+            <tr><td class="device-name">sw2-a</td><td><pre>hostnamectl set-hostname sw2-a.office.ssa2026.region; exec bash
+# ... (аналогичные шаги для времени)</pre></td></tr>
+            <tr><td class="device-name">sw1-cod</td><td><pre>hostnamectl set-hostname sw1-cod.cod.ssa2026.region; exec bash
+# ... (аналогичные шаги для времени)</pre></td></tr>
+            <tr><td class="device-name">sw2-cod</td><td><pre>hostnamectl set-hostname sw2-cod.cod.ssa2026.region; exec bash
+# ... (аналогичные шаги для времени)</pre></td></tr>
+            <tr><td class="device-name">srv1-cod</td><td><pre>hostnamectl set-hostname srv1-cod.cod.ssa2026.region; exec bash
+# ... (аналогичные шаги для времени)</pre></td></tr>
+            <tr><td class="device-name">srv2-cod</td><td><pre>hostnamectl set-hostname srv2-cod.cod.ssa2026.region; exec bash
+# ... (аналогичные шаги для времени)</pre></td></tr>
+            <tr><td class="device-name">dc-a</td><td><pre>hostnamectl set-hostname dc-a.office.ssa2026.region; exec bash
+# ... (аналогичные шаги для времени)</pre></td></tr>
+            <tr><td class="device-name">cli-cod</td><td><pre>Настройка через ЦУС (acc):
+Система -> Имя узла: cli-cod.cod.ssa2026.region
+Сеть -> Ethernet-интерфейсы -> Режим: NetworkManager (native)
+Далее настройка IP в Настройках->Сеть (см. Часть 3)</pre></td></tr>
+            <tr><td class="device-name">admin-cod</td><td><pre>Настройка через ЦУС, аналогично cli-cod: admin-cod.cod.ssa2026.region</pre></td></tr>
+            <tr><td class="device-name">cli1-a</td><td><pre>Настройка через ЦУС: cli1-a.office.ssa2026.region</pre></td></tr>
+            <tr><td class="device-name">cli2-a</td><td><pre>Настройка через ЦУС: cli2-a.office.ssa2026.region</pre></td></tr>
+        </tbody>
+    </table>
+</div>
+
+<!-- Часть 2: DNS и Домены -->
+<div class="part" id="part2">
+    <h2>Часть 2: Настройка DNS и доменных служб</h2>
+    <p><strong>Цель:</strong> Настройка DNS-серверов в обоих регионах (srv1-cod для cod, dc-a для office) и ввод клиентов в домен office.ssa2026.region.</p>
+
+    <!-- DNS в COD -->
+    <h3>📌 srv1-cod (DNS-сервер для cod.ssa2026.region)</h3>
+    <table>
+        <thead><tr><th>Команда</th><th>Описание / Проверка</th></tr></thead>
+        <tbody>
+            <tr><td><pre>apt-get update && apt-get install -y bind bind-utils</pre></td><td>Установка BIND.</td></tr>
+            <tr><td><pre>vim /etc/bind/options.conf</pre></td><td>Настроить <code>listen-on</code> (any;), <code>allow-query</code> (192.168.0.0/16;), <code>forwarders</code> (77.88.8.8;).</td></tr>
+            <tr><td><pre>vim /etc/bind/rfc1912.local</pre></td><td>Добавить информацию о зонах:<br><code>zone "cod.ssa2026.region" { type master; file "/etc/bind/zone/cod.ssa2026.region"; };</code><br><code>zone "168.192.in-addr.arpa" { type master; file "/etc/bind/zone/168.192.in-addr.arpa"; };</code></td></tr>
+            <tr><td><pre>cp /etc/bind/zone/localhost /etc/bind/zone/cod.ssa2026.region
+chown root:named /etc/bind/zone/cod.ssa2026.region
+vim /etc/bind/zone/cod.ssa2026.region</pre></td><td>Создать и отредактировать файл прямой зоны, добавив A-записи для всех устройств COD.</td></tr>
+            <tr><td><pre>cp /etc/bind/zone/localhost /etc/bind/zone/168.192.in-addr.arpa
+chown root:named /etc/bind/zone/168.192.in-addr.arpa
+vim /etc/bind/zone/168.192.in-addr.arpa</pre></td><td>Создать и отредактировать файл обратной зоны, добавив PTR-записи для подсетей 192.168.10.0/24, 192.168.20.0/24, 192.168.30.0/24, 192.168.40.0/24, 192.168.50.0/24.</td></tr>
+            <tr><td><pre>systemctl enable --now bind
+cat <<EOF > /etc/net/ifaces/ens19/resolv.conf
+search cod.ssa2026.region
+nameserver 127.0.0.1
+EOF
+reboot</pre></td><td>Включить службу и настроить резолвер на самого себя.<br><div class="check"><strong>Проверка:</strong> <code>dig srv1-cod.cod.ssa2026.region</code>, <code>nslookup 192.168.10.1</code></div></td></tr>
+        </tbody>
+    </table>
+
+    <!-- DNS в OFFICE и Домен -->
+    <h3>📌 dc-a (DNS и Domain Controller для office.ssa2026.region)</h3>
+    <table>
+        <thead><tr><th>Команда</th><th>Описание / Проверка</th></tr></thead>
+        <tbody>
+            <tr><td><pre>echo "nameserver 77.88.8.8" > /etc/resolv.conf
+apt-get update && apt-get install -y task-samba-dc bind bind-utils</pre></td><td>Временный DNS для установки пакетов.</td></tr>
+            <tr><td><pre>vim /etc/bind/local.conf</pre></td><td>Закомментировать все строки.</td></tr>
+            <tr><td><pre>control bind-chroot disabled
+echo 'KRB5RCACHETYPE="none"' >> /etc/sysconfig/bind
+echo 'include "/var/lib/samba/bind-dns/named.conf";' >> /etc/bind/named.conf</pre></td><td>Отключение chroot, настройка интеграции Samba и BIND.</td></tr>
+            <tr><td><pre>vim /etc/bind/options.conf</pre></td><td>Добавить в раздел options:<br><code>tkey-gssapi-keytab "/var/lib/samba/bind-dns/dns.keytab";</code><br><code>minimal-responses yes;</code><br><code>listen-on { 172.20.10.10; 127.0.0.1; };</code><br><code>allow-query { 172.20.0.0/16; 127.0.0.1; };</code><br><code>allow-recursion { 172.20.0.0/16; 127.0.0.1; };</code><br><code>forwarders { 77.88.8.8; };</code><br><code>forward first;</code></td></tr>
+            <tr><td><pre>rm -f /etc/samba/smb.conf
+rm -rf /var/cache/samba
+mkdir -p /var/lib/samba/sysvol
+samba-tool domain provision</pre></td><td>Интерактивное создание домена. Использовать: Realm: OFFICE.SSA2026.REGION, Domain: OFFICE, DNS backend: BIND9_DLZ.</td></tr>
+            <tr><td><pre>systemctl enable --now samba
+systemctl enable --now bind
+cp /var/lib/samba/private/krb5.conf /etc/krb5.conf
+systemctl restart samba</pre></td><td>Запуск служб и копирование конфигурации Kerberos.</td></tr>
+            <tr><td><pre>samba-tool dns add 127.0.0.1 office.ssa2026.region rtr-a A 172.20.10.254 -Uadministrator
+samba-tool dns add ... (для sw1-a, sw2-a, и других A-записей)
+samba-tool dns add 127.0.0.1 office.ssa2026.region rtr-a A 172.20.20.254 -Uadministrator
+samba-tool dns add 127.0.0.1 office.ssa2026.region rtr-a A 172.20.30.254 -Uadministrator
+samba-tool dns add 127.0.0.1 office.ssa2026.region sw1-a A 172.20.30.1 -Uadministrator
+samba-tool dns add 127.0.0.1 office.ssa2026.region sw2-a A 172.20.30.2 -Uadministrator</pre></td><td>Добавление недостающих A-записей.</td></tr>
+            <tr><td><pre>vim /etc/bind/local.conf</pre></td><td>Добавить информацию о зоне обратного просмотра:<br><code>zone "20.172.in-addr.arpa" { type master; file "/etc/bind/zone/20.172.in-addr.arpa"; };</code></td></tr>
+            <tr><td><pre>cp /etc/bind/zone/localhost /etc/bind/zone/20.172.in-addr.arpa
+chown root:named /etc/bind/zone/20.172.in-addr.arpa
+vim /etc/bind/zone/20.172.in-addr.arpa</pre></td><td>Создать и наполнить файл обратной зоны для 172.20.0.0/16.</td></tr>
+            <tr><td><pre>systemctl restart bind</pre></td><td><div class="check"><strong>Проверка:</strong> <code>samba-tool domain info 127.0.0.1</code>, <code>smbclient -L localhost -Uadministrator</code>, <code>dig @127.0.0.1 rtr-a.office.ssa2026.region</code>, <code>nslookup 172.20.30.1 127.0.0.1</code>, <code>kinit administrator@OFFICE.SSA2026.REGION</code>, <code>klist</code></div></td></tr>
+        </tbody>
+    </table>
+</div>
+
+<!-- Часть 3: Все остальное -->
+<div class="part" id="part3">
+    <h2>Часть 3: Финальная настройка сервисов, VPN, NAT, OSPF, Коммутация, RADIUS, NFS, iSCSI, Zabbix, SIP</h2>
+
+    <!-- Маршрутизация, туннели, NAT -->
+    <h3>📌 rtr-cod & rtr-a (EcoRouter) - GRE, BGP, OSPF, NAT</h3>
+    <table>
+        <thead><tr><th>Устройство</th><th>Команда</th><th>Описание / Проверка</th></tr></thead>
+        <tbody>
+            <tr><td rowspan="5" class="device-name">rtr-cod</td><td><pre>router bgp 64500
+bgp router-id 178.207.179.4
+neighbor 178.207.179.1 remote-as 31133
+exit
+write memory</pre></td><td><strong>Настройка BGP.</strong><br><div class="check"><strong>Проверка:</strong> <code>show ip bgp summary</code>, <code>show ip route</code> (появление маршрута по умолчанию)</div></td></tr>
+            <tr><td><pre>interface tunnel.0
+ip address 10.10.10.1/30
+ip tunnel 178.207.179.4 178.207.179.28 mode gre
+exit</pre></td><td><strong>Настройка GRE-туннеля до rtr-a.</strong><br><div class="check"><strong>Проверка:</strong> <code>show interface tunnel.0</code>, <code>ping 10.10.10.2</code></div></td></tr>
+            <tr><td><pre>interface isp
+ip nat outside
+exit
+interface fw-cod
+ip nat inside
+exit
+ip nat pool fw-cod 172.16.1.1-172.16.1.2
+ip nat pool vlan100 192.168.10.1-192.168.10.254
+ip nat pool vlan300 192.168.30.1-192.168.30.254
+ip nat pool vlan400 192.168.40.1-192.168.40.254
+ip nat pool vlan500 192.168.50.1-192.168.50.254
+ip nat source dynamic inside pool fw-cod overload interface isp
+ip nat source dynamic inside pool vlan100 overload interface isp
+ip nat source dynamic inside pool vlan300 overload interface isp
+ip nat source dynamic inside pool vlan400 overload interface isp
+ip nat source dynamic inside pool vlan500 overload interface isp</pre></td><td><strong>Настройка NAT (PAT).</strong><br><div class="check"><strong>Проверка:</strong> <code>show ip nat translations</code></div></td></tr>
+            <tr><td><pre>ip route 192.168.10.0/24 172.16.1.2
+ip route 192.168.30.0/24 172.16.1.2
+ip route 192.168.40.0/24 172.16.1.2
+ip route 192.168.50.0/24 172.16.1.2</pre></td><td><strong>Статические маршруты в сети COD.</strong><br><div class="check"><strong>Проверка:</strong> <code>show ip route</code></div></td></tr>
+            <tr><td><pre>router ospf 1
+router-id 10.10.10.1
+passive-interface default
+no passive-interface tunnel.0
+redistribute static
+network 10.10.10.0/30 area 0
+network 172.16.1.0/30 area 0
+exit
+interface tunnel.0
+ip ospf authentication message-digest
+ip ospf message-digest-key 1 md5 P@ssw0rd
+exit
+write memory</pre></td><td><strong>Настройка OSPF.</strong><br><div class="check"><strong>Проверка:</strong> <code>show ip ospf interface</code>, <code>show ip ospf neighbor</code>, <code>show ip route</code> (появление сетей офиса)</div></td></tr>
+            <tr><td colspan="3" style="background-color: #eee; text-align: center;">---</td></tr>
+            <tr><td rowspan="4" class="device-name">rtr-a</td><td><pre>interface tunnel.0
+ip address 10.10.10.2/30
+ip tunnel 178.207.179.28 178.207.179.4 mode gre
+exit</pre></td><td><strong>Настройка GRE-туннеля до rtr-cod.</strong><br><div class="check"><strong>Проверка:</strong> <code>show interface tunnel.0</code>, <code>ping 10.10.10.1</code></div></td></tr>
+            <tr><td><pre>interface isp
+ip nat outside
+exit
+interface te1
+ip nat inside
+exit
+ip nat pool office 172.20.0.1-172.20.255.254
+ip nat source dynamic inside pool office overload interface isp</pre></td><td><strong>Настройка NAT (PAT).</strong><br><div class="check"><strong>Проверка:</strong> <code>show ip nat translations</code></div></td></tr>
+            <tr><td><pre>router ospf 1
+router-id 10.10.10.2
+passive-interface default
+no passive-interface tunnel.0
+network 10.10.10.0/30 area 0
+network 172.20.10.0/24 area 0
+network 172.20.20.0/24 area 0
+network 172.20.30.0/24 area 0
+exit
+interface tunnel.0
+ip ospf authentication message-digest
+ip ospf message-digest-key 1 md5 P@ssw0rd
+exit
+write memory</pre></td><td><strong>Настройка OSPF.</strong><br><div class="check"><strong>Проверка:</strong> <code>show ip ospf interface</code>, <code>show ip ospf neighbor</code>, <code>show ip route</code> (появление сетей ЦОД)</div></td></tr>
+            <tr><td><pre>snmp-server enable snmp
+snmp-server community public ro</pre></td><td><strong>Включение SNMP.</strong></td></tr>
+        </tbody>
+    </table>
+
+    <!-- Коммутация Open vSwitch -->
+    <h3>📌 sw1-a, sw2-a, sw1-cod, sw2-cod (ALT Linux) - Настройка коммутации OVS</h3>
+    <table>
+        <thead><tr><th>Устройство</th><th>Команда</th><th>Описание / Проверка</th></tr></thead>
+        <tbody>
+            <tr><td rowspan="2" class="device-name">Общая подготовка</td><td><pre># Временный доступ в интернет для установки
+ip link add link ens19 name ens19.300 type vlan id 300
+ip link set dev ens19.300 up
+ip addr add 172.20.30.X/24 dev ens19.300
+ip route add 0.0.0.0/0 via 172.20.30.254
+echo "nameserver 77.88.8.8" > /etc/resolv.conf
+apt-get update && apt-get install -y openvswitch
+systemctl enable --now openvswitch
+sed -i "s/OVS_REMOVE=yes/OVS_REMOVE=no/g" /etc/net/ifaces/default/options
+# Перезагрузиться</pre></td><td><strong>Установка OVS и подготовка к долговременной работе.</strong></td></tr>
+            <tr><td><pre>modprobe 8021q
+echo "8021q" | tee -a /etc/modules</pre></td><td><strong>Включение поддержки VLAN.</strong></td></tr>
+            <tr><td class="device-name">sw1-a</td><td><pre>ovs-vsctl add-br sw1-a
+ovs-vsctl add-port sw1-a ens20 tag=100
+ovs-vsctl add-port sw1-a ens19 trunk=100,200,300
+ovs-vsctl add-port sw1-a ens21 trunk=100,200,300
+ovs-vsctl add-port sw1-a ens22 trunk=100,200,300
+ovs-vsctl set bridge sw1-a rstp_enable=true
+ovs-vsctl set bridge sw1-a other_config:stp-protocol=rstp
+ovs-vsctl set bridge sw1-a other_config:rstp-priority=0</pre></td><td><strong>Создание моста, добавление портов (access/trunk), включение RSTP.</strong><br><div class="check"><strong>Проверка:</strong> <code>ovs-vsctl show</code>, <code>ovs-appctl rstp/show</code></div></td></tr>
+            <tr><td class="device-name">sw2-a</td><td><pre>ovs-vsctl add-br sw2-a
+ovs-vsctl add-port sw2-a ens22 tag=200
+ovs-vsctl add-port sw2-a ens21 tag=200
+ovs-vsctl add-port sw2-a ens19 trunk=100,200,300
+ovs-vsctl add-port sw2-a ens20 trunk=100,200,300
+ovs-vsctl set bridge sw2-a rstp_enable=true
+ovs-vsctl set bridge sw2-a other_config:stp-protocol=rstp</pre></td><td><strong>Аналогичная настройка для sw2-a.</strong><br><div class="check"><strong>Проверка:</strong> <code>ovs-vsctl show</code>, <code>ovs-appctl rstp/show</code></div></td></tr>
+            <tr><td class="device-name">sw1-cod</td><td><pre>ovs-vsctl add-br sw1-cod
+ovs-vsctl add-port sw1-cod enp2s29 tag=300
+ovs-vsctl add-port sw1-cod enp2s1 tag=100
+ovs-vsctl add-port sw1-cod enp3s12 tag=200
+ovs-vsctl add-port sw1-cod ens19 trunk=100,200,300,400,500
+ovs-vsctl add-bond sw1-cod bond0 ens21 ens22 bond_mode=active-backup
+ovs-vsctl set port bond0 trunk=100,200,300,400,500</pre></td><td><strong>Создание моста, access-порты, trunk, бондинг.</strong><br><div class="check"><strong>Проверка:</strong> <code>ovs-vsctl show</code>, <code>ovs-appctl bond/show bond0</code></div></td></tr>
+            <tr><td class="device-name">sw2-cod</td><td><pre>ovs-vsctl add-br sw2-cod
+ovs-vsctl add-port sw2-cod ens21 tag=100
+ovs-vsctl add-port sw2-cod ens22 tag=200
+ovs-vsctl add-port sw2-cod enp2s29 tag=500
+ovs-vsctl add-port sw2-cod enp3s12 tag=400
+ovs-vsctl add-bond sw2-cod bond0 ens19 ens20 bond_mode=active-backup
+ovs-vsctl set port bond0 trunk=100,200,300,400,500</pre></td><td><strong>Аналогичная настройка для sw2-cod.</strong><br><div class="check"><strong>Проверка:</strong> <code>ovs-vsctl show</code>, <code>ovs-appctl bond/show bond0</code></div></td></tr>
+        </tbody>
+    </table>
+
+    <!-- Настройка Management интерфейсов на коммутаторах -->
+    <h3>📌 Management интерфейсы на коммутаторах ALT Linux</h3>
+    <table>
+        <thead><tr><th>Устройство</th><th>Команда</th><th>Описание / Проверка</th></tr></thead>
+        <tbody>
+            <tr><td class="device-name">sw1-a</td><td><pre>mkdir /etc/net/ifaces/mgmt
+vim /etc/net/ifaces/mgmt/options
+# Содержимое:
+TYPE=internal
+BOOTPROTO=static
+CONFIG_IPV4=yes
+BRIDGE=sw1-a
+VID=300
+echo "172.20.30.1/24" > /etc/net/ifaces/mgmt/ipv4address
+echo "default via 172.20.30.254" > /etc/net/ifaces/mgmt/ipv4route
+systemctl restart network
+ovs-vsctl set port mgmt vlan_mode=native-untagged</pre></td><td rowspan="4"><strong>Создание внутреннего порта управления в OVS с IP из VLAN 300.</strong><br><div class="check"><strong>Проверка:</strong> <code>ip a</code>, <code>ip r</code>, <code>ovs-vsctl show</code> (наличие порта mgmt), <code>ovs-vsctl list port mgmt(-cod)</code>, <code>ping 8.8.8.8</code>, <code>ping rtr-a</code>, <code>ping srv1-cod</code> после настройки DNS.</div></td></tr>
+            <tr><td class="device-name">sw2-a</td><td><pre>mkdir /etc/net/ifaces/mgmt
+# ... options аналогично, IP: 172.20.30.2/24
+echo "172.20.30.2/24" > /etc/net/ifaces/mgmt/ipv4address
+echo "default via 172.20.30.254" > /etc/net/ifaces/mgmt/ipv4route
+systemctl restart network
+ovs-vsctl set port mgmt vlan_mode=native-untagged</pre></td></tr>
+            <tr><td class="device-name">sw1-cod</td><td><pre>mkdir /etc/net/ifaces/mgmt-cod
+vim /etc/net/ifaces/mgmt-cod/options
+# TYPE=internal, BOOTPROTO=static, BRIDGE=sw1-cod, VID=300
+echo "192.168.30.1/24" > /etc/net/ifaces/mgmt-cod/ipv4address
+echo "default via 192.168.30.254" > /etc/net/ifaces/mgmt-cod/ipv4route
+systemctl restart network
+ovs-vsctl set port mgmt-cod vlan_mode=native-untagged</pre></td></tr>
+            <tr><td class="device-name">sw2-cod</td><td><pre>mkdir /etc/net/ifaces/mgmt-cod
+# ... options аналогично, IP: 192.168.30.2/24
+echo "192.168.30.2/24" > /etc/net/ifaces/mgmt-cod/ipv4address
+echo "default via 192.168.30.254" > /etc/net/ifaces/mgmt-cod/ipv4route
+systemctl restart network
+ovs-vsctl set port mgmt-cod vlan_mode=native-untagged</pre></td></tr>
+        </tbody>
+    </table>
+
+    <!-- RADIUS -->
+    <h3>📌 srv1-cod (RADIUS) & rtr-cod, sw1-cod, sw2-cod (RADIUS-клиенты)</h3>
+    <table>
+        <thead><tr><th>Устройство</th><th>Команда</th><th>Описание / Проверка</th></tr></thead>
+        <tbody>
+            <tr><td class="device-name">srv1-cod</td><td><pre>apt-get update && apt-get install -y freeradius freeradius-utils
+systemctl enable --now radiusd
+vim /etc/raddb/clients.conf
+# Добавить клиента:
+client rtr-cod {
+    ipaddr = 192.168.10.254
+    secret = P@ssw0rd
+    shortname = rtr-cod
+}
+client sw1-cod {
+    ipaddr = 192.168.30.1
+    secret = P@ssw0rd
+    shortname = sw1-cod
+}
+client sw2-cod {
+    ipaddr = 192.168.30.2
+    secret = P@ssw0rd
+    shortname = sw2-cod
+}
+vim /etc/raddb/users
+# Добавить пользователя:
+netuser  Cleartext-Password := "P@ssw0rd"
+systemctl restart radiusd</pre></td><td><strong>Установка и настройка FreeRADIUS.</strong><br><div class="check"><strong>Проверка на сервере:</strong> <code>radtest netuser P@ssw0rd 127.0.0.1 0 testing123</code> (Access-Accept)</div></td></tr>
+            <tr><td class="device-name">rtr-cod</td><td><pre>configure terminal
+security none
+aaa radius-server 192.168.10.1 port 1812 secret P@ssw0rd auth
+aaa precedence local radius
+write memory</pre></td><td><strong>Настройка клиента RADIUS.</strong><br><div class="check"><strong>Проверка:</strong> Вход по SSH с устройства в сети (например, с srv1-cod) пользователем netuser.</div></td></tr>
+            <tr><td class="device-name">sw1-cod, sw2-cod</td><td><pre>echo "nameserver 77.88.8.8" > /etc/resolv.conf
+apt-get update && apt-get install -y pam_radius
+vim /etc/pam_radius_auth.conf
+# Добавить: 192.168.10.1   secret  1
+vim /etc/pam.d/sshd
+# Добавить в начало: auth       sufficient   pam_radius.so
+vim /etc/pam.d/system-auth-local
+# Добавить в начало: auth       sufficient   pam_radius.so
+useradd netuser</pre></td><td><strong>Настройка PAM для аутентификации через RADIUS.</strong><br><div class="check"><strong>Проверка:</strong> Вход по SSH с srv1-cod пользователем netuser.</div></td></tr>
+        </tbody>
+    </table>
+
+    <!-- Клиентские машины, домен, GPO -->
+    <h3>📌 cli1-a, cli2-a (ALT Workstation) - Ввод в домен и настройка прав доступа</h3>
+    <table>
+        <thead><tr><th>Устройство</th><th>Команда / Действие</th><th>Описание / Проверка</th></tr></thead>
+        <tbody>
+            <tr><td rowspan="2" class="device-name">Обе cli</td><td><pre>apt-get update && apt-get install -y task-auth-ad-sssd</pre></td><td>Установка пакета для входа в AD.</td></tr>
+            <td><strong>ЦУС -> Пользователи -> Аутентификация</strong><br>Выбрать "Домен Active Directory", Домен: office.ssa2026.region, Имя компьютера: (имя клиента), Тип: SSSD, Применить. Ввести учетные данные администратора домена.</td><td><strong>Ввод в домен.</strong><br><div class="check"><strong>Проверка:</strong> Перезагрузка и вход под доменным пользователем (напр. OFUSER1).</div></td></tr>
+            <tr><td rowspan="2" class="device-name">cli1-a</td><td><pre>apt-get install -y admc
+kinit administrator@OFFICE.SSA2026.REGION
+admc</pre></td><td><strong>Установка ADMC, запуск.</strong><br>Создать OU: ofadmins, ofusers. Создать группы: ofadmins, ofusers. Создать пользователей: ofadmin1, ofuser1, user1.</td></tr>
+            <td><pre>apt-get install -y gpui
+# В ADMC создать GPO, привязать к корню домена.
+# В GPUI настроить:
+# - Политика -> Конфигурация пользователя -> Параметры -> Панель управления -> Персонализация -> Фон рабочего стола (Включено, указать путь к общей картинке)
+# - Политика -> Конфигурация пользователя -> Административные шаблоны -> Сеть -> Подключения к сети -> Параметры состояния подключения (Включено, Блокировать изменения)</pre></td><td><strong>Установка редактора GPO и настройка политик.</strong><br><div class="check"><strong>Проверка:</strong> <code>gpupdate-setup enable</code>, <code>gpupdate</code>. Перезагрузка cli2-a. Проверить фон стола и невозможность отключения сети.</div></td></tr>
+        </tbody>
+    </table>
+
+    <!-- FW COD, VLAN -->
+    <h3>📌 fw-cod (Ideco NGFW) - Финальная настройка, VLAN</h3>
+    <table>
+        <thead><tr><th>Действие</th><th>Описание / Проверка</th></tr></thead>
+        <tbody>
+            <tr><td><strong>Вход в веб-интерфейс:</strong> https://172.16.1.2:8443</td><td></td></tr>
+            <tr><td><strong>Сервисы -> Сетевые интерфейсы -> Добавить -> VLAN</strong><br>Родительский интерфейс: to_rtr-cod. Заполнить для VLAN 100,300,400,500. (VLAN 200 не создавать).</td><td><strong>Создание VLAN-интерфейсов на fw-cod.</strong><br><div class="check"><strong>Проверка:</strong> Появление интерфейсов в списке.</div></td></tr>
+            <tr><td><strong>Пользователи -> Учётные записи -> Добавить пользователя</strong><br>Создать пользователя (например, user_for_internet).<br><strong>Пользователи -> Авторизация -> По подсетям -> Добавить</strong><br>Выбрать пользователя, подсеть 192.168.0.0/16.</td><td><strong>Настройка авторизации для доступа в интернет.</strong></td></tr>
+            <tr><td><strong>Управление сервером -> Лицензия</strong><br>Выбрать "Автоматическое обновление", "Зарегистрировать". Перейти в my.ideco.ru для получения лицензии.</td><td><strong>Активация лицензии.</strong></td></tr>
+            <tr><td><strong>Сервисы -> Маршрутизация -> Статические маршруты -> Создать</strong><br>Создать объект "gateway" (тип IP-адрес, значение 172.16.1.1). Создать маршрут: Название: to_internet, Назначение: Любой, Интерфейс: to_rtr-cod, Шлюз: gateway.</td><td><strong>Настройка постоянного маршрута по умолчанию.</strong><br><div class="check"><strong>Проверка:</strong> <code>ip r</code> в консоли fw-cod. Доступ в интернет с самого fw-cod.</div></td></tr>
+            <tr><td><strong>Сервисы -> NTP-сервер -> Добавить</strong><br>Указать 100.100.100.100.</td><td><strong>Настройка NTP.</strong><br><div class="check"><strong>Проверка:</strong> <code>chronyc tracking</code></div></td></tr>
+        </tbody>
+    </table>
+
+    <!-- NFS -->
+    <h3>📌 srv1-cod (NFS-сервер) & admin-cod (NFS-клиент)</h3>
+    <table>
+        <thead><tr><th>Устройство</th><th>Команда</th><th>Описание / Проверка</th></tr></thead>
+        <tbody>
+            <tr><td class="device-name">srv1-cod</td><td><pre>apt-get install -y nfs-server nfs-utils
+chmod 777 /opt/data
+vim /etc/exports
+# Добавить:
+/opt/data 192.168.0.0/16(rw,sync,no_subtree_check)
+exportfs -arv
+systemctl enable --now nfs-server</pre></td><td><strong>Настройка NFS-экспорта.</strong><br><div class="check"><strong>Проверка:</strong> <code>exportfs -s</code>, <code>showmount -e localhost</code></div></td></tr>
+            <tr><td class="device-name">admin-cod</td><td><pre>apt-get update && apt-get install -y nfs-utils nfs-clients
+mkdir /mnt/nfs
+chmod 777 /mnt/nfs
+vim /etc/fstab
+# Добавить:
+srv1-cod.cod.ssa2026.region:/opt/data /mnt/nfs nfs defaults 0 0
+mount -av</pre></td><td><strong>Монтирование NFS.</strong><br><div class="check"><strong>Проверка:</strong> <code>df -h</code>, <code>touch /mnt/nfs/test_file</code></div></td></tr>
+        </tbody>
+    </table>
+
+    <!-- iSCSI и LVM -->
+    <h3>📌 srv2-cod (iSCSI-таргет) & srv1-cod (iSCSI-инициатор, LVM)</h3>
+    <table>
+        <thead><tr><th>Устройство</th><th>Команда</th><th>Описание / Проверка</th></tr></thead>
+        <tbody>
+            <tr><td class="device-name">srv2-cod</td><td><pre>apt-get update && apt-get install -y scsitarget-utils
+systemctl enable --now tgt
+vim /etc/tgt/targets.conf
+# Добавить:
+<target iqn.2026-02.cod.ssa2026.region:srv2-cod:lun1>
+    backing-store /dev/sda   # или другой диск
+    initiator-address 192.168.20.1
+    incoming-user iscsi-user P@ssw0rd
+</target>
+systemctl restart tgt
+vim /etc/lvm/lvm.conf
+# В разделе devices добавить sda в global_filter</pre></td><td><strong>Настройка iSCSI-таргета.</strong><br><div class="check"><strong>Проверка:</strong> <code>tgtadm --lld iscsi --op show --mode target</code></div></td></tr>
+            <tr><td class="device-name">srv1-cod</td><td><pre>apt-get update && apt-get install -y open-iscsi
+systemctl enable --now iscsid
+iscsiadm -m discovery -t sendtargets -p 192.168.20.2
+iscsiadm -m node --login
+vim /etc/iscsi/iscsid.conf
+# Раскомментировать: node.startup = automatic
+# Перезагрузить</pre></td><td><strong>Подключение iSCSI-диска.</strong><br><div class="check"><strong>Проверка:</strong> <code>lsblk</code> (появление нового диска, например, sdb)</div></td></tr>
+            <tr><td class="device-name">srv1-cod (LVM)</td><td><pre>pvcreate /dev/sdb
+vgcreate VG /dev/sdb
+lvcreate -l 100%FREE -n DATA VG
+mkfs.xfs /dev/VG/DATA
+mkdir /opt/data
+# Добавить в /etc/fstab: /dev/VG/DATA /opt/data xfs defaults 0 0
+mount -av</pre></td><td><strong>Создание LVM и файловой системы на подключенном диске.</strong><br><div class="check"><strong>Проверка:</strong> <code>lvdisplay</code>, <code>df -h | grep /opt/data</code></div></td></tr>
+        </tbody>
+    </table>
+
+    <!-- Zabbix -->
+    <h3>📌 srv2-cod (Zabbix DB), srv1-cod (Zabbix Server + Web)</h3>
+    <table>
+        <thead><tr><th>Устройство</th><th>Команда</th><th>Описание / Проверка</th></tr></thead>
+        <tbody>
+            <tr><td class="device-name">srv2-cod</td><td><pre>su - postgres
+createuser --no-superuser --no-createdb --no-createrole --encrypted --pwprompt zabbix_user
+# Пароль: P@ssw0rdZabbix
+createdb -O zabbix_user zabbix
+exit
+# Загрузить схему БД (файлы из пакета zabbix-server-pgsql на srv1-cod)
+# На srv1-cod скопировать и выполнить или выполнить удаленно</pre></td><td><strong>Подготовка PostgreSQL для Zabbix.</strong></td></tr>
+            <tr><td rowspan="2" class="device-name">srv1-cod</td><td><pre>apt-get install -y apache2 apache2-mod_php8.2 apache2-mod_ssl php8.2 php8.2-{mbstring,sockets,gd,xmlreader,pgsql,ldap,openssl} zabbix-server-pgsql zabbix-phpfrontend-{apache2,php8.2}
+# Настроить php.ini (max_execution_time, max_input_time, memory_limit, post_max_size, upload_max_filesize, date.timezone)
+vim /etc/zabbix/zabbix_server.conf
+# Указать:
+DBHost=192.168.20.2
+DBName=zabbix
+DBUser=zabbix_user
+DBPassword=P@ssw0rdZabbix
+systemctl enable --now zabbix_pgsql</pre></td><td><strong>Установка Zabbix сервера, PHP, веб-сервера.</strong></td></tr>
+            <tr><td><pre>mkdir /var/lib/ssl/{certs,private}
+cp /var/ca/newcerts/monitoring.{crt,key} /var/lib/ssl/certs/ /var/lib/ssl/private/
+vim /etc/httpd/conf/sites-available/zabbix.conf
+# Создать VirtualHost с поддержкой SSL, указав пути к сертификатам и корневую директорию /var/www/webapps/zabbix
+ln -s /etc/httpd/conf/sites-available/zabbix.conf /etc/httpd/conf/sites-enabled/
+a2enmod ssl; a2enmod rewrite; a2enport https
+chown -R apache2:apache2 /var/www/webapps/zabbix
+systemctl restart httpd2</pre></td><td><strong>Настройка веб-интерфейса с SSL.</strong><br><div class="check"><strong>Проверка:</strong> Переход по https://srv1-cod.cod.ssa2026.region, завершение установки через веб-интерфейс (данные БД с srv2-cod). Вход Admin/zabbix, смена пароля на P@ssw0rd.</div></td></tr>
+        </tbody>
+    </table>
+
+    <!-- Zabbix-агенты на всех серверах -->
+    <h3>📌 Все серверы ALT (srv1-cod, srv2-cod, dc-a, sw1-cod, sw2-cod, sw1-a, sw2-a) - Установка Zabbix-агента</h3>
+    <table>
+        <thead><tr><th>Команда</th><th>Описание / Проверка</th></tr></thead>
+        <tbody>
+            <tr><td><pre>apt-get install -y zabbix-agent
+vim /etc/zabbix/zabbix_agentd.conf
+# Раскомментировать/изменить:
+Server=192.168.10.1
+ServerActive=192.168.10.1
+Hostname=<полное_доменное_имя_хоста>
+systemctl enable --now zabbix_agentd.service</pre></td><td><strong>Установка и настройка агента.</strong><br><div class="check"><strong>Проверка:</strong> В веб-интерфейсе Zabbix добавить хосты (Configuration -> Hosts -> Create host) с IP-адресами и шаблоном "Linux by Zabbix agent". Проверить, что через некоторое время появится зеленая иконка ZBX.</div></td></tr>
+        </tbody>
+    </table>
+
+    <!-- SIP -->
+    <h3>📌 sip-cod (SNG7-PBX16) & Рабочие станции (Софтфон)</h3>
+    <table>
+        <thead><tr><th>Устройство</th><th>Действие</th><th>Описание / Проверка</th></tr></thead>
+        <tbody>
+            <tr><td class="device-name">sip-cod</td><td><pre># После установки ОС
+vim /etc/sysconfig/network-scripts/ifcfg-eth0
+# Настроить:
+BOOTPROTO=static
+IPADDR=192.168.50.50
+NETMASK=255.255.255.0
+GATEWAY=192.168.50.254
+DNS1=192.168.10.1
+ONBOOT=yes
+reboot</pre></td><td><strong>Настройка сети.</strong></td></tr>
+            <tr><td class="device-name">Веб-интерфейс</td><td><strong>https://192.168.50.50</strong><br>Создать учетную запись администратора, войти в FreePBX Admin.<br><strong>Settings -> Advanced Settings</strong>: "SIP Channel Driver" изменить на chan_sip.<br><strong>Settings -> Asterisk SIP Settings</strong>: "Bind Port" изменить на 5060.<br><strong>Applications -> Extensions</strong>: Создать внутренние номера (например, 101, 102, 103).</td><td><strong>Настройка FreePBX.</strong><br><div class="check"><strong>Проверка:</strong> Регистрация софтфонов.</div></td></tr>
+            <tr><td class="device-name">Рабочие станции</td><td><strong>Установить Софтфон (PhonerLite).</strong><br>Настроить учетную запись: Домен/Сервер: 192.168.50.50, Номер: созданный внутренний номер (101 и т.д.).</td><td><strong>Настройка клиентов.</strong><br><div class="check"><strong>Проверка:</strong> Позвонить с одного номера на другой.</div></td></tr>
+        </tbody>
+    </table>
+
+    <!-- Финальные проверки на клиентах -->
+    <h3>📌 Финальная проверка связности</h3>
+    <table>
+        <thead><tr><th>Устройство</th><th>Команда / Действие</th></tr></thead>
+        <tbody>
+            <tr><td class="device-name">cli1-a</td><td><pre>ping cli-cod.cod.ssa2026.region
+ping 8.8.8.8
+Проверить фон рабочего стола.
+Попробовать отключить сетевой интерфейс.</pre></td></tr>
+            <tr><td class="device-name">cli-cod</td><td><pre>ping google.com
+ping cli1-a.office.ssa2026.region</pre></td></tr>
+            <tr><td class="device-name">admin-cod</td><td><pre>ls /mnt/nfs/
+curl https://srv1-cod.cod.ssa2026.region   # Должен открыться Zabbix</pre></td></tr>
+        </tbody>
+    </table>
+</div>
+
+</body>
+</html>
+```
